@@ -1,0 +1,25 @@
+{
+  "name": "community-health-web",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "居民健康管理与慢病干预平台前端",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview --port 4173"
+  },
+  "dependencies": {
+    "@element-plus/icons-vue": "^2.3.2",
+    "axios": "^1.21.0",
+    "echarts": "^6.1.0",
+    "element-plus": "^2.14.9",
+    "pinia": "^4.1.0",
+    "vue": "^3.5.0",
+    "vue-router": "^5.6.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.1.1",
+    "vite": "^8.4.1"
+  }
+}

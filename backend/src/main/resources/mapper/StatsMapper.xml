@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.community.health.mapper.StatsMapper">
+
+    <select id="countResidents" resultType="long">
+        select count(*) from resident where deleted = 0
+    </select>
+
+    <select id="countNewResidents" resultType="long">
+        select count(*) from resident
+        where deleted = 0
+        <if test="start != null">and create_time &gt;= #{start}</if>
+        <if test="end != null">and create_time &lt; date_add(#{end}, interval 1 day)</if>
+    </select>
+
+    <select id="countChronicPatients" resultType="long">
+        select count(distinct resident_id) from chronic_disease
+        where deleted = 0 and manage_status &lt;&gt; '已结案'
+        <if test="diseaseType != null and diseaseType != ''">and disease_type = #{diseaseType}</if>
+    </select>
+
+    <select id="countPendingAlerts" resultType="long">
+        select count(*) from health_alert where deleted = 0 and status = '待处置'
+    </select>
+
+    <select id="countExams" resultType="long">
+        select count(*) from physical_exam where deleted = 0
+    </select>
+
+    <select id="countAbnormalExams" resultType="long">
+        select count(*) from physical_exam
+        where deleted = 0 and abnormal_flag = 1
+        <if test="start != null">and exam_date &gt;= #{start}</if>
+        <if test="end != null">and exam_date &lt;= #{end}</if>
+    </select>
+
+    <!-- 应随访计划数 = 计划下次随访日期落在区间内 与 区间内实际有随访记录 的计划去重并集，
+         否则计划随访后 next_date 后移，会导致历史完成率被高估甚至超过 100% -->
+    <select id="countPlansDue" resultType="long">
+        select count(distinct plan_id) from (
+            select id as plan_id from followup_plan
+            where deleted = 0 and status &lt;&gt; '已中止'
+            <if test="start != null">and next_date &gt;= #{start}</if>
+            <if test="end != null">and next_date &lt;= #{end}</if>
+            union all
+            select plan_id from followup_record
+            where deleted = 0
+            <if test="start != null">and followup_date &gt;= #{start}</if>
+            <if test="end != null">and followup_date &lt;= #{end}</if>
+        ) t
+    </select>
+
+    <select id="countFollowupDone" resultType="long">
+        select count(distinct plan_id) from followup_record
+        where deleted = 0
+        <if test="start != null">and followup_date &gt;= #{start}</if>
+        <if test="end != null">and followup_date &lt;= #{end}</if>
+    </select>
+
+    <select id="diseaseDistribution" resultType="map">
+        select disease_type as name, count(*) as value
+        from chronic_disease
+        where deleted = 0 and manage_status &lt;&gt; '已结案'
+        <if test="diseaseType != null and diseaseType != ''">and disease_type = #{diseaseType}</if>
+        group by disease_type
+        order by value desc
+    </select>
+
+    <select id="followupDueByMonth" resultType="map">
+        select month, count(distinct plan_id) as total from (
+            select date_format(next_date, '%Y-%m') as month, id as plan_id
+            from followup_plan
+            where deleted = 0 and status &lt;&gt; '已中止' and next_date &gt;= #{start}
+            union all
+            select date_format(followup_date, '%Y-%m') as month, plan_id
+            from followup_record
+            where deleted = 0 and followup_date &gt;= #{start}
+        ) t
+        group by month
+    </select>
+
+    <select id="followupDoneByMonth" resultType="map">
+        select date_format(followup_date, '%Y-%m') as month, count(distinct plan_id) as total
+        from followup_record
+        where deleted = 0 and followup_date &gt;= #{start}
+        group by date_format(followup_date, '%Y-%m')
+    </select>
+
+    <select id="controlCompare" resultType="map">
+        select '高血压' as disease,
+               coalesce(sum(case when t.sbp &lt; 140 and t.dbp &lt; 90 then 1 else 0 end), 0) as controlled,
+               coalesce(sum(case when t.sbp &gt;= 140 or t.dbp &gt;= 90 then 1 else 0 end), 0) as uncontrolled
+        from (
+            select e.sbp, e.dbp
+            from physical_exam e
+            join chronic_disease c on c.resident_id = e.resident_id and c.deleted = 0 and c.disease_type = '高血压'
+            where e.deleted = 0
+              and e.id = (
+                  select e2.id from physical_exam e2
+                  where e2.resident_id = e.resident_id and e2.deleted = 0
+                  order by e2.exam_date desc, e2.id desc limit 1
+              )
+        ) t
+        union all
+        select '糖尿病' as disease,
+               coalesce(sum(case when t.fbg &lt; 7.0 then 1 else 0 end), 0) as controlled,
+               coalesce(sum(case when t.fbg &gt;= 7.0 then 1 else 0 end), 0) as uncontrolled
+        from (
+            select e.fbg
+            from physical_exam e
+            join chronic_disease c on c.resident_id = e.resident_id and c.deleted = 0 and c.disease_type = '糖尿病'
+            where e.deleted = 0 and e.fbg is not null
+              and e.id = (
+                  select e2.id from physical_exam e2
+                  where e2.resident_id = e.resident_id and e2.deleted = 0
+                  order by e2.exam_date desc, e2.id desc limit 1
+              )
+        ) t
+    </select>
+
+    <select id="abnormalTop" resultType="map">
+        select * from (
+            select '血压偏高' as name, count(*) as value from physical_exam
+            where deleted = 0 and (sbp &gt;= 140 or dbp &gt;= 90)
+            <if test="start != null">and exam_date &gt;= #{start}</if>
+            <if test="end != null">and exam_date &lt;= #{end}</if>
+            union all
+            select '血糖偏高' as name, count(*) as value from physical_exam
+            where deleted = 0 and fbg &gt;= 7.0
+            <if test="start != null">and exam_date &gt;= #{start}</if>
+            <if test="end != null">and exam_date &lt;= #{end}</if>
+            union all
+            select '总胆固醇偏高' as name, count(*) as value from physical_exam
+            where deleted = 0 and tc &gt;= 5.2
+            <if test="start != null">and exam_date &gt;= #{start}</if>
+            <if test="end != null">and exam_date &lt;= #{end}</if>
+            union all
+            select '甘油三酯偏高' as name, count(*) as value from physical_exam
+            where deleted = 0 and tg &gt;= 1.7
+            <if test="start != null">and exam_date &gt;= #{start}</if>
+            <if test="end != null">and exam_date &lt;= #{end}</if>
+            union all
+            select '低密度脂蛋白偏高' as name, count(*) as value from physical_exam
+            where deleted = 0 and ldl &gt;= 3.4
+            <if test="start != null">and exam_date &gt;= #{start}</if>
+            <if test="end != null">and exam_date &lt;= #{end}</if>
+            union all
+            select '体重超标' as name, count(*) as value from physical_exam
+            where deleted = 0 and bmi &gt;= 24
+            <if test="start != null">and exam_date &gt;= #{start}</if>
+            <if test="end != null">and exam_date &lt;= #{end}</if>
+        ) t
+        order by value desc
+        limit 6
+    </select>
+</mapper>

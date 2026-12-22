@@ -1,0 +1,219 @@
+/* =========================================================
+   全局样式与主题：医疗绿色主色调，覆盖 Element Plus 变量
+   ========================================================= */
+:root {
+  --el-color-primary: #14a37f;
+  --el-color-primary-light-3: #4dbd9f;
+  --el-color-primary-light-5: #8ad3bd;
+  --el-color-primary-light-7: #0c0c0c;
+  --el-color-primary-light-8: #d9f2ea;
+  --el-color-primary-light-9: #edf9f5;
+  --el-color-primary-dark-2: #0f8869;
+
+  --app-bg: #f4f7f9;
+  --app-sidebar: #0f2b33;
+  --app-sidebar-active: #14a37f;
+  --app-card-radius: 10px;
+  --app-text: #253238;
+  --app-text-secondary: #6b7c85;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', Arial, sans-serif;
+  color: var(--app-text);
+  background: var(--app-bg);
+  font-size: 14px;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* 页面通用容器 */
+.page {
+  padding: 16px 18px 24px;
+}
+
+.page-card {
+  background: #fff;
+  border-radius: var(--app-card-radius);
+  padding: 16px 18px;
+  box-shadow: 0 1px 3px rgba(15, 43, 51, 0.06);
+}
+
+.page-card + .page-card {
+  margin-top: 14px;
+}
+
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.page-title {
+  font-size: 17px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.page-title::before {
+  content: '';
+  width: 4px;
+  height: 16px;
+  border-radius: 2px;
+  background: var(--el-color-primary);
+}
+
+.page-subtitle {
+  color: var(--app-text-secondary);
+  font-size: 13px;
+  font-weight: 400;
+  margin-left: 4px;
+}
+
+/* 检索条件区 */
+.search-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.search-bar .el-input,
+.search-bar .el-select,
+.search-bar .el-date-editor {
+  width: 200px;
+}
+
+.search-bar .el-date-editor--daterange {
+  width: 260px;
+}
+
+.table-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.toolbar-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pager {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 14px;
+}
+
+.muted {
+  color: var(--app-text-secondary);
+  font-size: 12px;
+}
+
+.amount-strong {
+  font-weight: 600;
+}
+
+.text-danger {
+  color: #e45656;
+}
+
+.text-success {
+  color: #14a37f;
+}
+
+/* 统计卡片 */
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+@media (max-width: 1200px) {
+  .stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.chart-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 14px;
+}
+
+@media (max-width: 1100px) {
+  .chart-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* 表格内的小标签组 */
+.tag-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+/* 详情页信息栅格 */
+.detail-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 24px;
+}
+
+.detail-item {
+  display: flex;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 22px;
+}
+
+.detail-item .label {
+  color: var(--app-text-secondary);
+  min-width: 72px;
+}
+
+.detail-item .value {
+  color: var(--app-text);
+  word-break: break-all;
+}
+
+.el-table th.el-table__cell {
+  background: #f7fafb;
+  color: #46575f;
+  font-weight: 600;
+}
+
+.el-dialog__header {
+  border-bottom: 1px solid #eef2f4;
+  margin-right: 0;
+  padding-bottom: 12px;
+}
+
+.el-dialog__body {
+  padding-top: 16px;
+}
